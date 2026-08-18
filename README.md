@@ -1,11 +1,11 @@
 # CacheLibrary
 
-[![Latest Stable Version](https://img.shields.io/packagist/v/dmitriy-dev/cachelibrary.svg?style=flat-square)](https://packagist.org/packages/dmitriy-dev/cachelibrary)
-[![Total Downloads](https://img.shields.io/packagist/dt/dmitriy-dev/cachelibrary.svg?style=flat-square)](https://packagist.org/packages/dmitriy-dev/cachelibrary)
-[![PHP Version Require](https://img.shields.io/packagist/php-v/dmitriy-dev/cachelibrary?style=flat-square)](https://packagist.org/packages/dmitriy-dev/cachelibrary)
-[![License](https://img.shields.io/packagist/l/dmitriy-dev/cachelibrary?style=flat-square)](https://packagist.org/packages/dmitriy-dev/cachelibrary)
-[![Tests](https://github.com/dmitriy-dev/CacheLibrary/actions/workflows/tests.yml/badge.svg)](https://github.com/dmitriy-dev/CacheLibrary/actions)
-[![PHPStan](https://github.com/dmitriy-dev/CacheLibrary/actions/workflows/static-analysis.yml/badge.svg)](https://github.com/dmitriy-dev/CacheLibrary/actions)
+[![Latest Stable Version](https://img.shields.io/packagist/v/Dm1tra/cachelibrary.svg?style=flat-square)](https://packagist.org/packages/Dm1tra/cachelibrary)
+[![Total Downloads](https://img.shields.io/packagist/dt/Dm1tra/cachelibrary.svg?style=flat-square)](https://packagist.org/packages/Dm1tra/cachelibrary)
+[![PHP Version Require](https://img.shields.io/packagist/php-v/Dm1tra/cachelibrary?style=flat-square)](https://packagist.org/packages/Dm1tra/cachelibrary)
+[![License](https://img.shields.io/packagist/l/Dm1tra/cachelibrary?style=flat-square)](https://packagist.org/packages/Dm1tra/cachelibrary)
+[![Tests](https://github.com/Dm1tra/CacheLibrary/actions/workflows/tests.yml/badge.svg)](https://github.com/Dm1tra/CacheLibrary/actions)
+[![PHPStan](https://github.com/Dm1tra/CacheLibrary/actions/workflows/static-analysis.yml/badge.svg)](https://github.com/Dm1tra/CacheLibrary/actions)
 
 Универсальная, безопасная и быстрая библиотека кеширования для PHP 8.1+. Поддерживает файловое хранилище, Redis и Memcached с единым API.
 
@@ -22,7 +22,7 @@
 Требуется PHP 8.1 или выше.
 
 ```bash
-composer require dmitriy-dev/cachelibrary
+composer require Dm1tra/cachelibrary
 ```
 
 ## ⚡ Быстрый старт
@@ -326,6 +326,6 @@ CI/CD настроен через GitHub Actions:
 ## 👤 Автор
 
 - **Dmitriy Dev**
-- [GitHub](https://github.com/dmitriy-dev)
+- [GitHub](https://github.com/Dm1tra)
 
 Вклад в проект приветствуется! Пожалуйста, создавайте Pull Requests и отчеты об ошибках через GitHub Issues.
