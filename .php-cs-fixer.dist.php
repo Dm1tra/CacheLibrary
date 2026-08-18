@@ -2,9 +2,15 @@
 
 declare(strict_types=1);
 
+$finder = PhpCsFixer\Finder::create()
+    ->in(__DIR__ . '/src')
+    ->in(__DIR__ . '/tests');
+
 return (new PhpCsFixer\Config())
+    ->setRiskyAllowed(true)
     ->setRules([
         '@PSR12' => true,
+        '@PSR12:risky' => true,
         'array_syntax' => ['syntax' => 'short'],
         'binary_operator_spaces' => true,
         'blank_line_after_namespace' => true,
@@ -87,8 +93,4 @@ return (new PhpCsFixer\Config())
         'visibility_required' => true,
         'whitespace_after_comma_in_array' => true,
     ])
-    ->setFinder(
-        PhpCsFixer\Finder::create()
-            ->in(__DIR__ . '/src')
-            ->in(__DIR__ . '/tests')
-    );
+    ->setFinder($finder);
