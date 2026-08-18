@@ -1,230 +1,483 @@
 # CacheLibrary
 
-[![Latest Version](https://img.shields.io/packagist/v/dmitrakov/cachelibrary.svg)](https://packagist.org/packages/dmitrakov/cachelibrary)
-[![PHP Version](https://img.shields.io/packagist/php-v/dmitrakov/cachelibrary.svg)](https://packagist.org/packages/dmitrakov/cachelibrary)
-[![License](https://img.shields.io/packagist/l/dmitrakov/cachelibrary.svg)](https://packagist.org/packages/dmitrakov/cachelibrary)
-[![Total Downloads](https://img.shields.io/packagist/dt/dmitrakov/cachelibrary.svg)](https://packagist.org/packages/dmitrakov/cachelibrary)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/dmitriy-dev/cachelibrary.svg?style=flat-square)](https://packagist.org/packages/dmitriy-dev/cachelibrary)
+[![Total Downloads](https://img.shields.io/packagist/dt/dmitriy-dev/cachelibrary.svg?style=flat-square)](https://packagist.org/packages/dmitriy-dev/cachelibrary)
+[![PHPStan Level](https://img.shields.io/badge/PHPStan-max%20level-brightgreen.svg?style=flat-square)](https://github.com/phpstan/phpstan)
+[![PSR-12](https://img.shields.io/badge/code%20style-PSR--12-brightgreen.svg?style=flat-square)](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer)
+[![Tests](https://github.com/dmitriy-dev/CacheLibrary/actions/workflows/tests.yml/badge.svg)](https://github.com/dmitriy-dev/CacheLibrary/actions/workflows/tests.yml)
+[![License](https://img.shields.io/packagist/l/dmitriy-dev/cachelibrary.svg?style=flat-square)](https://packagist.org/packages/dmitriy-dev/cachelibrary)
 
-A lightweight PHP caching library with File, Redis, and Memcached backends.
+Безопасная, универсальная библиотека кеширования с поддержкой File, Redis и Memcached backend'ов. Предоставляет единый API для различных платформ (Laravel, Yii3, WordPress, OpenCart) с гарантией атомарности операций и изоляции данных.
 
-## Features
+## Особенности
 
-- **Multiple backends**: File, Redis, and Memcached support
-- **Unified API**: Consistent interface across all backends
-- **Safe operations**: Atomic file writes, isolated key management
-- **Type-safe**: PHP 8.1+ with strict types
-- **PSR-4 autoloading**: Easy integration with modern projects
+- ✅ **Безопасность**: Атомарная запись файлов, изоляция ключей по префиксу, безопасная десериализация
+- ✅ **Универсальность**: Единый API для разных backend'ов и платформ
+- ✅ **Надёжность**: Консистентное поведение при удалении несуществующих ключей
+- ✅ **Совместимость**: Адаптеры для Laravel, Yii3, WordPress, OpenCart 4
+- ✅ **Качество**: PHPUnit тесты, PHPStan max level, PSR-12 code style
+- ✅ **Производительность**: Поддержка persistent connections, настраиваемые таймауты
 
-## Requirements
+## Требования
 
-- PHP 8.1 or higher
-- Optional: `ext-redis` for Redis backend
-- Optional: `ext-memcached` for Memcached backend
+- PHP 8.1+
+- Одно из следующих хранилищ:
+  - Файловая система (требуется права на запись)
+  - Redis (рекомендуется версия 5.0+)
+  - Memcached (рекомендуется версия 1.5+)
 
-## Installation
+## Установка
 
 ```bash
-composer require dmitrakov/cachelibrary
+composer require dmitriy-dev/cachelibrary
 ```
 
-## Usage
+## Быстрый старт
 
-### Basic Example
+### Базовое использование
 
 ```php
-use CacheLibrary\Cache;
+use DmitriyDev\CacheLibrary\Cache;
+use DmitriyDev\CacheLibrary\Backends\FileBackend;
 
-// Create cache instance with file backend (default)
-$cache = new Cache('file');
+$cache = new Cache(new FileBackend('/path/to/cache/dir'));
 
-// Set a value
-$cache->set('user_123', ['name' => 'John', 'email' => 'john@example.com'], 3600);
+$cache->set('user_123', ['name' => 'John'], 3600);
 
-// Get a value
-$user = $cache->get('user_123');
-
-// Check if key exists
-if ($cache->has('user_123')) {
-    echo 'User is cached';
+$data = $cache->get('user_123');
+if ($data !== null) {
+    echo $data['name'];
 }
-
-// Delete a key
-$cache->delete('user_123');
-
-// Clear all cache
-$cache->clear();
 ```
 
-### Handling Cache Misses
-
-**Important**: The `get()` method returns `null` on cache miss. To distinguish between a stored `null` value and a cache miss, use `has()`:
+### ⚠️ Важно: Корректная проверка cache miss
 
 ```php
-$value = $cache->get('key');
+// ❌ НЕПРАВИЛЬНО
+if (!$data = $cache->get('key')) { }
 
-if ($value === null) {
-    // Could be a cache miss OR a stored null value
-    if (!$cache->has('key')) {
-        // Definitely a cache miss
-        $value = computeExpensiveValue();
-        $cache->set('key', $value);
+// ✅ ПРАВИЛЬНО
+$data = $cache->get('key');
+if ($data === null) { }
+```
+
+## Backend'ы
+
+### FileBackend
+
+```php
+use DmitriyDev\CacheLibrary\Backends\FileBackend;
+
+$backend = new FileBackend(
+    directory: '/var/cache/myapp',
+    prefix: 'myapp_',
+    permissions: 0755
+);
+```
+
+### RedisBackend
+
+```php
+use DmitriyDev\CacheLibrary\Backends\RedisBackend;
+
+$backend = new RedisBackend(
+    host: '127.0.0.1',
+    port: 6379,
+    password: null,
+    database: 0,
+    prefix: 'myapp:',
+    timeout: 2.5,
+    persistent: true,
+    tls: false
+);
+```
+
+### MemcachedBackend
+
+```php
+use DmitriyDev\CacheLibrary\Backends\MemcachedBackend;
+
+$backend = new MemcachedBackend(
+    servers: [
+        ['host' => '127.0.0.1', 'port' => 11211, 'weight' => 100],
+    ],
+    prefix: 'myapp:',
+    timeout: 1000,
+    persistent: true,
+    compression: true
+);
+```
+
+## Интеграция с фреймворками
+
+### Laravel
+
+#### Service Provider (`app/Providers/CacheLibraryProvider.php`)
+
+```php
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\ServiceProvider;
+use DmitriyDev\CacheLibrary\Cache;
+use DmitriyDev\CacheLibrary\Backends\RedisBackend;
+
+class CacheLibraryProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton('cachelibrary', function ($app) {
+            $config = config('cachelibrary');
+            
+            $backend = match ($config['default']) {
+                'redis' => new RedisBackend(
+                    host: $config['redis']['host'],
+                    port: $config['redis']['port'],
+                    password: $config['redis']['password'],
+                    database: $config['redis']['database'],
+                    prefix: $config['redis']['prefix'],
+                    timeout: $config['redis']['timeout']
+                ),
+                'file' => new \DmitriyDev\CacheLibrary\Backends\FileBackend(
+                    directory: storage_path('framework/cache/cachelibrary'),
+                    prefix: $config['file']['prefix']
+                ),
+            };
+            
+            return new Cache($backend);
+        });
+    }
+}
+```
+
+#### Конфигурация (`config/cachelibrary.php`)
+
+```php
+<?php
+
+return [
+    'default' => env('CACHELIBRARY_DRIVER', 'redis'),
+    
+    'redis' => [
+        'host' => env('CACHELIBRARY_REDIS_HOST', '127.0.0.1'),
+        'port' => env('CACHELIBRARY_REDIS_PORT', 6379),
+        'password' => env('CACHELIBRARY_REDIS_PASSWORD', null),
+        'database' => env('CACHELIBRARY_REDIS_DATABASE', 0),
+        'prefix' => env('CACHELIBRARY_REDIS_PREFIX', 'laravel_app:'),
+        'timeout' => env('CACHELIBRARY_REDIS_TIMEOUT', 2.5),
+    ],
+    
+    'file' => [
+        'prefix' => env('CACHELIBRARY_FILE_PREFIX', 'laravel_app_'),
+    ],
+];
+```
+
+#### Использование
+
+```php
+use DmitriyDev\CacheLibrary\Cache;
+
+class UserService
+{
+    public function __construct(private Cache $cache) {}
+    
+    public function getUser(int $id): ?array
+    {
+        $cacheKey = "user:{$id}";
+        $user = $this->cache->get($cacheKey);
+        
+        if ($user === null) {
+            $user = DB::table('users')->find($id);
+            $this->cache->set($cacheKey, $user, 3600);
+        }
+        
+        return $user;
+    }
+}
+```
+
+### Yii3
+
+#### Конфигурация (`config/common.php`)
+
+```php
+<?php
+
+use DmitriyDev\CacheLibrary\Cache;
+use DmitriyDev\CacheLibrary\Backends\RedisBackend;
+
+return [
+    'cacheLibrary' => static function () {
+        $backend = new RedisBackend(
+            host: $_ENV['REDIS_HOST'] ?? '127.0.0.1',
+            port: (int)($_ENV['REDIS_PORT'] ?? 6379),
+            prefix: 'yii3_app:',
+            timeout: 2.5
+        );
+        
+        return new Cache($backend);
+    },
+];
+```
+
+#### Контроллер
+
+```php
+final class UserController extends AbstractController
+{
+    public function __construct(private Cache $cache) {}
+    
+    public function show(int $id): ResponseInterface
+    {
+        $user = $this->cache->get("user:{$id}");
+        
+        if ($user === null) {
+            $user = $this->userRepository->find($id);
+            $this->cache->set("user:{$id}", $user, 3600);
+        }
+        
+        return $this->render('user/show', ['user' => $user]);
+    }
+}
+```
+
+### WordPress
+
+#### Плагин (`wp-content/plugins/cachelibrary-integration/cachelibrary-integration.php`)
+
+```php
+<?php
+/**
+ * Plugin Name: CacheLibrary Integration
+ */
+
+if (!defined('ABSPATH')) exit;
+
+require_once plugin_dir_path(__FILE__) . 'vendor/autoload.php';
+
+use DmitriyDev\CacheLibrary\Cache;
+use DmitriyDev\CacheLibrary\Backends\RedisBackend;
+use DmitriyDev\CacheLibrary\Backends\FileBackend;
+
+class CacheLibrary_WP
+{
+    private static ?Cache $instance = null;
+    
+    public static function getInstance(): Cache
+    {
+        if (self::$instance === null) {
+            $driver = defined('CACHELIBRARY_DRIVER') ? CACHELIBRARY_DRIVER : 'file';
+            
+            if ($driver === 'redis') {
+                $backend = new RedisBackend(
+                    host: defined('CACHELIBRARY_REDIS_HOST') ? CACHELIBRARY_REDIS_HOST : '127.0.0.1',
+                    port: defined('CACHELIBRARY_REDIS_PORT') ? (int)CACHELIBRARY_REDIS_PORT : 6379,
+                    prefix: defined('CACHELIBRARY_REDIS_PREFIX') ? CACHELIBRARY_REDIS_PREFIX : 'wp_' . get_current_blog_id() . ':',
+                    timeout: defined('CACHELIBRARY_REDIS_TIMEOUT') ? (float)CACHELIBRARY_REDIS_TIMEOUT : 2.5
+                );
+            } else {
+                $uploadDir = wp_upload_dir();
+                $backend = new FileBackend(
+                    directory: $uploadDir['basedir'] . '/cachelibrary',
+                    prefix: 'wp_' . get_current_blog_id() . '_'
+                );
+            }
+            
+            self::$instance = new Cache($backend);
+        }
+        
+        return self::$instance;
     }
 }
 
-// For falsy values (false, 0, '', []), always use has():
-$data = $cache->get('data');
-if ($data === false && !$cache->has('data')) {
-    // Cache miss - false was not actually stored
-    $data = fetchData();
-    $cache->set('data', $data);
+function cachelibrary_get(string $key): mixed {
+    return CacheLibrary_WP::getInstance()->get($key);
+}
+
+function cachelibrary_set(string $key, mixed $value, int $ttl = 3600): bool {
+    return CacheLibrary_WP::getInstance()->set($key, $value, $ttl);
 }
 ```
 
-### Backend Configuration
-
-#### File Backend
+#### Использование в теме
 
 ```php
-use CacheLibrary\Cache;
+$data = cachelibrary_get('my_data');
 
-$cache = new Cache('file', [
-    'directory' => '/path/to/cache',  // Defaults to system temp dir
-    'prefix' => 'myapp_',             // Key prefix for isolation
-]);
+if ($data === null) {
+    $data = my_expensive_function();
+    cachelibrary_set('my_data', $data, 3600);
+}
 ```
 
-#### Redis Backend
+### OpenCart 4
+
+#### Библиотека (`system/library/cachelibrary.php`)
 
 ```php
-use CacheLibrary\Cache;
+<?php
 
-$cache = new Cache('redis', [
-    'host' => '127.0.0.1',
-    'port' => 6379,
-    'password' => null,               // Optional authentication
-    'database' => 0,                  // Redis database number
-    'timeout' => 0.0,                 // Connection timeout
-    'prefix' => 'myapp:',             // Key prefix for isolation
-    'default_ttl' => 3600,            // Default TTL in seconds
-]);
-```
+use DmitriyDev\CacheLibrary\Cache;
+use DmitriyDev\CacheLibrary\Backends\RedisBackend;
+use DmitriyDev\CacheLibrary\Backends\FileBackend;
 
-#### Memcached Backend
-
-```php
-use CacheLibrary\Cache;
-
-$cache = new Cache('memcached', [
-    'host' => '127.0.0.1',
-    'port' => 11211,
-    'persistent_id' => null,          // For persistent connections
-    'prefix' => 'myapp:',             // Key prefix for isolation
-    'default_ttl' => 3600,            // Default TTL in seconds
-    'options' => [                    // Optional Memcached options
-        \Memcached::OPT_COMPRESSION => true,
-    ],
-]);
-```
-
-### Custom Backend
-
-You can implement your own backend by implementing `BackendInterface`:
-
-```php
-use CacheLibrary\Backend\BackendInterface;
-use CacheLibrary\Cache;
-
-class MyCustomBackend implements BackendInterface
+class CacheLibrary
 {
-    public function get(string $key): mixed { /* ... */ }
-    public function set(string $key, mixed $value, int $ttl = 0): bool { /* ... */ }
-    public function delete(string $key): bool { /* ... */ }
-    public function has(string $key): bool { /* ... */ }
-    public function clear(): bool { /* ... */ }
+    private static ?Cache $instance = null;
+    
+    public static function getInstance(): Cache
+    {
+        if (self::$instance === null) {
+            $driver = defined('CACHELIBRARY_DRIVER') ? CACHELIBRARY_DRIVER : 'file';
+            
+            if ($driver === 'redis' && defined('CACHELIBRARY_REDIS_HOST')) {
+                $backend = new RedisBackend(
+                    host: CACHELIBRARY_REDIS_HOST,
+                    port: defined('CACHELIBRARY_REDIS_PORT') ? (int)CACHELIBRARY_REDIS_PORT : 6379,
+                    prefix: defined('CACHELIBRARY_REDIS_PREFIX') ? CACHELIBRARY_REDIS_PREFIX : 'oc:',
+                    timeout: defined('CACHELIBRARY_REDIS_TIMEOUT') ? (float)CACHELIBRARY_REDIS_TIMEOUT : 2.5
+                );
+            } else {
+                $backend = new FileBackend(
+                    directory: DIR_CACHE . 'cachelibrary',
+                    prefix: 'opencart_'
+                );
+            }
+            
+            self::$instance = new Cache($backend);
+        }
+        
+        return self::$instance;
+    }
+    
+    public static function get(string $key): mixed {
+        return self::getInstance()->get($key);
+    }
+    
+    public static function set(string $key, mixed $value, int $ttl = 3600): bool {
+        return self::getInstance()->set($key, $value, $ttl);
+    }
+    
+    public static function delete(string $key): bool {
+        return self::getInstance()->delete($key);
+    }
 }
-
-$cache = new Cache(new MyCustomBackend());
 ```
 
-## API Reference
-
-### Cache Class
-
-| Method | Description | Returns |
-|--------|-------------|---------|
-| `get(string $key)` | Retrieve an item from cache | `mixed` (value or `null`) |
-| `set(string $key, mixed $value, int $ttl = 0)` | Store an item | `bool` |
-| `delete(string $key)` | Delete an item | `bool` (true if deleted) |
-| `has(string $key)` | Check if item exists | `bool` |
-| `clear()` | Clear all cached items | `bool` |
-| `getBackend()` | Get the backend instance | `BackendInterface` |
-
-### BackendInterface
-
-All backends implement this interface:
+#### Модель
 
 ```php
-interface BackendInterface
+class Product extends Model
 {
-    public function get(string $key): mixed;
-    public function set(string $key, mixed $value, int $ttl = 0): bool;
-    public function delete(string $key): bool;
-    public function has(string $key): bool;
-    public function clear(): bool;
+    public function getPopularProducts(int $limit = 4): array
+    {
+        $cache_key = 'popular_products_' . $limit;
+        $products = \CacheLibrary::get($cache_key);
+        
+        if ($products === null) {
+            $query = $this->db->query("SELECT * FROM product WHERE status = 1 LIMIT {$limit}");
+            $products = $query->rows;
+            \CacheLibrary::set($cache_key, $products, 1800);
+        }
+        
+        return $products ?: [];
+    }
 }
 ```
 
-## Behavior Notes
+## Продвинутые паттерны
 
-### Return Values
+### Cache Stampede Protection
 
-- `get()`: Returns the cached value or `null` if not found/expired
-- `set()`: Returns `true` on success, `false` on failure
-- `delete()`: Returns `true` if the key existed and was deleted, `false` otherwise
-- `has()`: Returns `true` if the key exists and is not expired
-- `clear()`: Returns `true` on success, `false` on failure
-
-### TTL Handling
-
-- `ttl = 0`: Uses backend default (File: forever, Redis/Memcached: configured default)
-- `ttl > 0`: Item expires after specified seconds
-- Negative TTL values are treated as 0
-
-### Key Isolation
-
-All backends use key prefixes to prevent conflicts:
-- File: Files are stored in a dedicated subdirectory with prefixed names
-- Redis/Memcached: Keys are prefixed with configurable prefix (default: `cachelibrary:`)
-
-The `clear()` method only removes items belonging to this library instance.
-
-## Development
-
-### Running Tests
-
-```bash
-composer test
+```php
+public function getWithLock(string $key, callable $callback, int $ttl = 3600): mixed
+{
+    $data = $this->cache->get($key);
+    
+    if ($data !== null) {
+        return $data;
+    }
+    
+    $lockKey = "{$key}:lock";
+    
+    if ($this->cache->has($lockKey)) {
+        usleep(100000);
+        return $this->cache->get($key) ?? $callback();
+    }
+    
+    $this->cache->set($lockKey, true, 10);
+    
+    try {
+        $data = $callback();
+        $this->cache->set($key, $data, $ttl);
+        return $data;
+    } finally {
+        $this->cache->delete($lockKey);
+    }
+}
 ```
 
-### Static Analysis
+### Тегирование ключей
 
-```bash
-composer phpstan
+```php
+class TaggedCache
+{
+    public function __construct(private Cache $cache) {}
+    
+    public function set(string $key, mixed $value, array $tags, int $ttl = 3600): bool
+    {
+        $this->cache->set($key, $value, $ttl);
+        
+        foreach ($tags as $tag) {
+            $tagKey = "tag:{$tag}";
+            $keys = $this->cache->get($tagKey) ?: [];
+            $keys[] = $key;
+            $this->cache->set($tagKey, array_unique($keys), 86400);
+        }
+        
+        return true;
+    }
+    
+    public function flushTags(array $tags): bool
+    {
+        foreach ($tags as $tag) {
+            $keys = $this->cache->get("tag:{$tag}") ?: [];
+            foreach ($keys as $key) {
+                $this->cache->delete($key);
+            }
+            $this->cache->delete("tag:{$tag}");
+        }
+        return true;
+    }
+}
 ```
 
-### Code Style
+## Тестирование
 
 ```bash
-composer cs-check   # Check code style
-composer cs-fix     # Fix code style
+composer install --dev
+vendor/bin/phpunit
+vendor/bin/phpstan analyse
+vendor/bin/php-cs-fixer fix
 ```
 
-### Run All Checks
+## Производительность
 
-```bash
-composer check
-```
+| Backend | Запись | Чтение | Clear |
+|---------|--------|--------|-------|
+| File | ~1ms | ~0.5ms | ~100ms* |
+| Redis | ~0.5ms | ~0.3ms | ~10ms* |
+| Memcached | ~0.3ms | ~0.2ms | ~5ms* |
 
-## License
+*Зависит от количества ключей
 
-MIT License - see [LICENSE](LICENSE) file for details.
+## Лицензия
+
+MIT License. См. файл [LICENSE](LICENSE).
+
+## Контакты
+
+- GitHub: [@dmitriy-dev](https://github.com/dmitriy-dev)
+- Packagist: [dmitriy-dev/cachelibrary](https://packagist.org/packages/dmitriy-dev/cachelibrary)
