@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        php-version: ['8.1', '8.2', '8.3']
+    
+    services:
+      redis:
+        image: redis:latest
+        ports:
+          - 6379:6379
+      memcached:
+        image: memcached:latest
+        ports:
+          - 11211:11211
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: redis, memcached
+          coverage: none
+      
+      - name: Install dependencies
+        run: composer install --no-progress --prefer-dist
+      
+      - name: Run PHPUnit tests (File backend)
+        run: vendor/bin/phpunit --testsuite File
+        env:
+          REDIS_HOST: 127.0.0.1
+          MEMCACHED_HOST: 127.0.0.1
+      
+      - name: Run PHPUnit tests (Redis backend)
+        run: vendor/bin/phpunit --testsuite Redis
+        if: always()
+        env:
+          REDIS_HOST: 127.0.0.1
+          MEMCACHED_HOST: 127.0.0.1
+      
+      - name: Run PHPUnit tests (Memcached backend)
+        run: vendor/bin/phpunit --testsuite Memcached
+        if: always()
+        env:
+          REDIS_HOST: 127.0.0.1
+          MEMCACHED_HOST: 127.0.0.1
+  
+  static-analysis:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: phpstan
+      
+      - name: Install dependencies
+        run: composer install --no-progress --prefer-dist
+      
+      - name: Run PHPStan
+        run: composer phpstan
+  
+  code-style:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: php-cs-fixer
+      
+      - name: Install dependencies
+        run: composer install --no-progress --prefer-dist
+      
+      - name: Check code style
+        run: composer cs-check
